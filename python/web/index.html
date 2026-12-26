@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DrCode Shorts Studio — صانع الفيديوهات القصيرة</title>
+<style>
+  :root{--bg:#0b1026;--card:#151b3d;--card2:#1c2450;--text:#f4f6ff;--muted:#a5b0d8;
+        --accent:#7c5cff;--accent2:#00c2ff;--ok:#22c55e;--err:#f87171;--border:#2a3370}
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;
+    background:radial-gradient(1000px 600px at 80% -10%,#2b1a6e 0,var(--bg) 55%);color:var(--text);min-height:100vh}
+  .wrap{max-width:880px;margin:0 auto;padding:28px 18px 60px}
+  header{text-align:center;margin-bottom:22px}
+  h1{font-size:34px;margin:6px 0;background:linear-gradient(90deg,var(--accent2),var(--accent),#ff5ca8);
+     -webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:var(--muted);margin:0}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:20px;margin-bottom:18px;
+        box-shadow:0 12px 32px rgba(0,0,0,.35)}
+  label{display:block;font-weight:700;margin:14px 0 6px}
+  label:first-child{margin-top:0}
+  input[type=text],textarea,select{width:100%;background:var(--card2);color:var(--text);
+    border:1px solid var(--border);border-radius:12px;padding:12px 14px;font:inherit}
+  textarea{min-height:130px;resize:vertical;line-height:1.9}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.row{grid-template-columns:1fr}}
+  .themes{display:flex;gap:10px;flex-wrap:wrap}
+  .theme{flex:1;min-width:110px;border:2px solid var(--border);border-radius:14px;padding:14px 8px;
+    text-align:center;cursor:pointer;font-weight:700}
+  .theme.sel{border-color:var(--accent2);outline:2px solid rgba(0,194,255,.35)}
+  button{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#fff;border:0;
+    border-radius:14px;padding:14px 22px;font:inherit;font-weight:800;cursor:pointer;width:100%;margin-top:18px}
+  button:disabled{opacity:.55;cursor:wait}
+  button.ghost{background:var(--card2);border:1px solid var(--border);width:auto;margin-top:0;padding:10px 16px}
+  .flex{display:flex;gap:10px;align-items:end}.flex>div{flex:1}
+  .bar{height:14px;background:var(--card2);border-radius:99px;overflow:hidden;margin-top:14px;display:none}
+  .bar>div{height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .4s}
+  .msg{margin-top:10px;color:var(--muted);min-height:22px}
+  .err{color:var(--err)} .ok{color:var(--ok)}
+  .badges{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+  .badge{border:1px solid var(--border);border-radius:99px;padding:4px 12px;font-size:13px;color:var(--muted)}
+  .badge.on{color:#bbf7d0;border-color:#166534}
+  video{width:100%;max-width:340px;border-radius:16px;display:block;margin:14px auto;background:#000}
+  .dl{display:block;text-align:center;background:var(--ok);color:#06280f;font-weight:800;
+      border-radius:14px;padding:13px;text-decoration:none}
+  .vid{display:flex;justify-content:space-between;padding:9px 4px;border-bottom:1px solid var(--border)}
+  .vid a{color:var(--accent2);text-decoration:none;font-weight:700}
+  .hint{font-size:13px;color:var(--muted);margin-top:6px;line-height:1.8}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div style="font-size:44px">🎬</div>
+    <h1>DrCode Shorts Studio</h1>
+    <p class="sub">اكتب سكربت، وهنعملك فيديو قصير عمودي بصوت عربي وترجمة على الشاشة — من غير أي مفاتيح API</p>
+    <div class="badges" id="badges"></div>
+  </header>
+
+  <div class="card">
+    <div class="flex">
+      <div>
+        <label for="topic">موضوع الفيديو (اختياري — لتوليد سكربت بـ Gemini)</label>
+        <input type="text" id="topic" placeholder="مثال: ٣ أخطاء بتضيع وقتك كل يوم">
+      </div>
+      <button class="ghost" id="genBtn" onclick="genScript()">✨ ولّد سكربت</button>
+    </div>
+
+    <label for="title">عنوان الفيديو</label>
+    <input type="text" id="title" placeholder="مثال: ٣ عادات صباحية">
+
+    <label for="hook">عنوان أول ٣ ثوانٍ (Hook) — اختياري</label>
+    <input type="text" id="hook" placeholder="اتركه فارغًا لاستخدام العنوان، أو اكتب سطرين بينهما |">
+    <div class="hint">مثال: ٣ عادات صباحية | تغيّر طاقتك طول اليوم — السطر الثاني يظهر بلون القالب</div>
+
+    <label for="script">السكربت (النص اللي هيتقال)</label>
+    <textarea id="script" placeholder="اكتب هنا النص كامل… جمل قصيرة وواضحة، حوالي ٣٠ إلى ٤٥ ثانية نطق."></textarea>
+    <div class="hint" id="count"></div>
+
+    <div class="row">
+      <div>
+        <label for="voice">الصوت</label>
+        <select id="voice"></select>
+      </div>
+      <div>
+        <label for="watermark">العلامة المائية</label>
+        <input type="text" id="watermark" value="صحتك" maxlength="40">
+      </div>
+    </div>
+
+    <label>قالب الفيديو</label>
+    <div class="themes" id="themes"></div>
+    <div class="hint">بطاقات الأيقونات تتنوّر مع كل قسم، والكابشن كلمة كلمة والكلمة المنطوقة ملوّنة</div>
+
+    <div class="row">
+      <div>
+        <label for="wmPos">موضع العلامة المائية</label>
+        <select id="wmPos">
+          <option value="top_left">أعلى اليسار</option>
+          <option value="top_center">أعلى الوسط</option>
+          <option value="top_right">أعلى اليمين</option>
+          <option value="bottom_left">أسفل اليسار</option>
+          <option value="bottom_center">أسفل الوسط</option>
+          <option value="bottom_right">أسفل اليمين</option>
+        </select>
+      </div>
+      <div>
+        <label for="wmOpacity">شفافية العلامة <span id="wmOpacityVal">75%</span></label>
+        <input type="range" id="wmOpacity" min="10" max="100" value="75" style="width:100%">
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label><input type="checkbox" id="music" checked> موسيقى هادية تحت الصوت</label>
+        <input type="range" id="musicVol" min="0" max="40" value="12" style="width:100%">
+        <div class="hint">مستوى الموسيقى <span id="musicVolVal">12%</span></div>
+      </div>
+      <div>
+        <label><input type="checkbox" id="sfx" checked> مؤثرات انتقال خفيفة</label>
+        <div class="hint">صوت Pop خفيف عند بداية كل قسم جديد</div>
+      </div>
+    </div>
+
+    <button id="goBtn" onclick="produce()">🚀 اصنع الفيديو</button>
+    <div class="bar" id="bar"><div id="barFill"></div></div>
+    <div class="msg" id="msg"></div>
+    <div id="result"></div>
+  </div>
+
+  <div class="card">
+    <label>فيديوهاتي المنتجة</label>
+    <div id="videos"><span class="hint">لا توجد فيديوهات بعد</span></div>
+  </div>
+</div>
+
+<script>
+let theme = 'soft_cream', imageQueries = [];
+const $ = id => document.getElementById(id);
+
+
+async function loadStatus(){
+  const s = await (await fetch('/api/status')).json();
+  $('voice').innerHTML = Object.entries(s.voices)
+    .map(([v,l])=>`<option value="${v}">${l}</option>`).join('');
+  $('themes').innerHTML = Object.entries(s.themes).map(([k,t])=>
+    `<div class="theme ${k===theme?'sel':''}" data-k="${k}" style="background:${t.css};color:${t.dark?'#fff':'#2b2118'}">${t.label}</div>`).join('');
+  document.querySelectorAll('.theme').forEach(el=>el.onclick=()=>{
+    theme = el.dataset.k;
+    document.querySelectorAll('.theme').forEach(e=>e.classList.toggle('sel', e===el));
+  });
+  const c = s.configured;
+  const badge=(on,label)=>`<span class="badge ${on?'on':''}">${on?'✓':'○'} ${label}</span>`;
+  $('badges').innerHTML = badge(true,'صوت عربي مجاني') + badge(c.gemini||c.n8n,'سكريبت Gemini')
+    + badge(c.pexels,'صور Pexels') + badge(c.masryvox,'MasryVox');
+  loadVideos();
+}
+async function loadVideos(){
+  const d = await (await fetch('/api/videos')).json();
+  $('videos').innerHTML = d.videos.length ? d.videos.map(v=>
+    `<div class="vid"><span>${v.name} <span class="hint">(${v.size_mb} MB)</span></span>
+     <a href="/download/${encodeURIComponent(v.name)}">تنزيل</a></div>`).join('')
+    : '<span class="hint">لا توجد فيديوهات بعد</span>';
+}
+$('script').addEventListener('input',()=>{
+  const n = $('script').value.trim().length;
+  $('count').textContent = n ? `${n} حرف — حوالي ${Math.max(3,Math.round(n/13))} ثانية نطق` : '';
+});
+async function genScript(){
+  const topic = $('topic').value.trim();
+  if(!topic){ setMsg('اكتب موضوع الفيديو أولًا', true); return; }
+  $('genBtn').disabled = true; setMsg('Gemini بيكتب السكربت...');
+  try{
+    const r = await fetch('/api/script',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({topic})});
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.detail || 'فشل التوليد');
+    $('title').value = d.title || topic;
+    $('script').value = d.script || '';
+    imageQueries = d.image_queries || [];
+    $('script').dispatchEvent(new Event('input'));
+    setMsg('السكربت جاهز، راجعه وعدّله براحتك ✓');
+  }catch(e){ setMsg(e.message, true); }
+  $('genBtn').disabled = false;
+}
+function setMsg(t, isErr){ $('msg').textContent=t; $('msg').className='msg '+(isErr?'err':''); }
+async function produce(){
+  const script = $('script').value.trim();
+  if(script.length < 10){ setMsg('اكتب سكربت أطول شوية', true); return; }
+  $('goBtn').disabled = true; $('result').innerHTML='';
+  $('bar').style.display='block'; $('barFill').style.width='2%';
+  try{
+    const r = await fetch('/api/produce',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({title:$('title').value.trim(), script,
+        voice:$('voice').value, theme, image_queries:imageQueries,
+        hook:$('hook').value.trim(), watermark:$('watermark').value.trim(),
+        watermark_position:$('wmPos').value,
+        watermark_opacity:$('wmOpacity').value/100,
+        music:$('music').checked, music_volume:$('musicVol').value/100,
+        sfx:$('sfx').checked})});
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.detail || 'فشل بدء الإنتاج');
+    poll(d.job_id);
+  }catch(e){ setMsg(e.message,true); $('goBtn').disabled=false; }
+}
+async function poll(id){
+  const j = await (await fetch('/api/jobs/'+id)).json();
+  $('barFill').style.width = Math.round((j.pct||0)*100)+'%';
+  setMsg(j.message || '');
+  if(j.status==='running'){ setTimeout(()=>poll(id), 900); return; }
+  $('goBtn').disabled = false;
+  if(j.status==='error'){ setMsg(j.error || 'حدث خطأ', true); return; }
+  setMsg(`اكتمل الفيديو 🎉 مدته ${Math.round(j.duration)} ثانية`);
+  $('result').innerHTML =
+    `<video controls src="/download/${encodeURIComponent(j.video)}"></video>
+     <a class="dl" href="/download/${encodeURIComponent(j.video)}" download>⬇️ تنزيل الفيديو</a>`;
+  loadVideos();
+}
+$('wmOpacity').addEventListener('input',e=>$('wmOpacityVal').textContent=e.target.value+'%');
+$('musicVol').addEventListener('input',e=>$('musicVolVal').textContent=e.target.value+'%');
+loadStatus().catch(e=>setMsg('تعذر الاتصال بالخادم المحلي: '+e.message,true));
+</script>
+</body>
+</html>
